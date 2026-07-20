@@ -394,7 +394,7 @@
     };
 
     html5QrCode.start(
-      { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+      { facingMode: "environment" },
       config,
       (decodedText) => onScanSuccess(decodedText),
       () => { /* ignore per-frame decode errors */ }
