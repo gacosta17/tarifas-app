@@ -257,6 +257,29 @@
   .item-clickable { cursor: pointer; }
   .catalog-check { font-size: 18px; }
 
+  .autocomplete-wrap { position: relative; }
+  .autocomplete-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    background: #fff;
+    border: 1.5px solid var(--color-border);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    max-height: 190px;
+    overflow-y: auto;
+    z-index: 50;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.1);
+  }
+  .autocomplete-item {
+    padding: 11px 14px;
+    font-size: 15px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .autocomplete-item:last-child { border-bottom: none; }
+  .autocomplete-item:active { background: var(--color-bg); }
+
   @media (min-width: 600px) {
     body { display: flex; align-items: center; justify-content: center; }
     .app {
@@ -300,7 +323,10 @@
       <div class="section-title">Añadir manualmente</div>
 
       <label for="manual-nombre">Nombre de la fragancia</label>
-      <input type="text" id="manual-nombre" placeholder="Ej: Bleu de Chanel" list="fragancias-list" required>
+      <div class="autocomplete-wrap">
+        <input type="text" id="manual-nombre" placeholder="Ej: Bleu de Chanel" autocomplete="off" required>
+        <div class="autocomplete-list hidden" id="manual-nombre-suggestions"></div>
+      </div>
 
       <label for="manual-ean">EAN (opcional)</label>
       <div class="ean-field-row">
@@ -419,7 +445,10 @@
       <div class="section-title">Editar artículo</div>
 
       <label for="edit-nombre">Nombre</label>
-      <input type="text" id="edit-nombre" placeholder="Ej: Bleu de Chanel" list="fragancias-list">
+      <div class="autocomplete-wrap">
+        <input type="text" id="edit-nombre" placeholder="Ej: Bleu de Chanel" autocomplete="off">
+        <div class="autocomplete-list hidden" id="edit-nombre-suggestions"></div>
+      </div>
 
       <label for="edit-ean">EAN</label>
       <input type="text" id="edit-ean" placeholder="Sin EAN">
@@ -459,71 +488,6 @@
       </div>
     </div>
   </div>
-
-  <datalist id="fragancias-list">
-    <option value="Acqua di Giò"></option>
-    <option value="Alien"></option>
-    <option value="Allure"></option>
-    <option value="Angel"></option>
-    <option value="Bad Boy"></option>
-    <option value="Black Opium"></option>
-    <option value="Black Orchid"></option>
-    <option value="Bleu de Chanel"></option>
-    <option value="Boss Bottled"></option>
-    <option value="Bright Crystal"></option>
-    <option value="Chance"></option>
-    <option value="Chrome"></option>
-    <option value="CK One"></option>
-    <option value="Classique"></option>
-    <option value="Coco Mademoiselle"></option>
-    <option value="Code"></option>
-    <option value="Cool Water"></option>
-    <option value="Dylan Blue"></option>
-    <option value="Eros"></option>
-    <option value="Eternity"></option>
-    <option value="Explorer"></option>
-    <option value="Fahrenheit"></option>
-    <option value="Flowerbomb"></option>
-    <option value="Fuel for Life"></option>
-    <option value="Good Girl"></option>
-    <option value="Idôle"></option>
-    <option value="Invictus"></option>
-    <option value="J'adore"></option>
-    <option value="La Vie Est Belle"></option>
-    <option value="La Nuit de L'Homme"></option>
-    <option value="Le Male"></option>
-    <option value="Le Beau"></option>
-    <option value="Legend"></option>
-    <option value="Libre"></option>
-    <option value="L'Air du Temps"></option>
-    <option value="L'Eau d'Issey"></option>
-    <option value="L.12.12"></option>
-    <option value="Luna Rossa"></option>
-    <option value="Miss Dior"></option>
-    <option value="N°5"></option>
-    <option value="Nina"></option>
-    <option value="Olympéa"></option>
-    <option value="Omnia"></option>
-    <option value="Only The Brave"></option>
-    <option value="Paradoxe"></option>
-    <option value="Phantom"></option>
-    <option value="Poison"></option>
-    <option value="Polo"></option>
-    <option value="Pure XS"></option>
-    <option value="Romance"></option>
-    <option value="Sauvage"></option>
-    <option value="Scandal"></option>
-    <option value="Shalimar"></option>
-    <option value="Si"></option>
-    <option value="Spicebomb"></option>
-    <option value="The Scent"></option>
-    <option value="Toy Boy"></option>
-    <option value="Uomo"></option>
-    <option value="Wanted"></option>
-    <option value="Y"></option>
-    <option value="1 Million"></option>
-    <option value="212"></option>
-  </datalist>
 
 </div>
 
@@ -878,6 +842,49 @@
     persist();
     closeItemEditor();
   }
+
+  const FRAGANCIAS = [
+    'Acqua di Giò', 'Alien', 'Allure', 'Angel', 'Bad Boy', 'Black Opium', 'Black Orchid',
+    'Bleu de Chanel', 'Boss Bottled', 'Bright Crystal', 'Chance', 'Chrome', 'CK One', 'Classique',
+    'Coco Mademoiselle', 'Code', 'Cool Water', 'Dylan Blue', 'Eros', 'Eternity', 'Explorer',
+    'Fahrenheit', 'Flowerbomb', 'Fuel for Life', 'Good Girl', 'Idôle', 'Invictus', "J'adore",
+    'La Vie Est Belle', 'La Nuit de L\'Homme', 'Le Male', 'Le Beau', 'Legend', 'Libre',
+    'L\'Air du Temps', 'L\'Eau d\'Issey', 'L.12.12', 'Luna Rossa', 'Miss Dior', 'N°5', 'Nina',
+    'Olympéa', 'Omnia', 'Only The Brave', 'Paradoxe', 'Phantom', 'Poison', 'Polo', 'Pure XS',
+    'Romance', 'Sauvage', 'Scandal', 'Shalimar', 'Si', 'Spicebomb', 'The Scent', 'Toy Boy',
+    'Uomo', 'Wanted', 'Y', '1 Million', '212'
+  ];
+
+  function setupAutocomplete(inputId, listId) {
+    const input = document.getElementById(inputId);
+    const list = document.getElementById(listId);
+
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) { list.classList.add('hidden'); list.innerHTML = ''; return; }
+      const matches = FRAGANCIAS.filter(f => f.toLowerCase().includes(q)).slice(0, 6);
+      if (matches.length === 0) { list.classList.add('hidden'); list.innerHTML = ''; return; }
+      list.innerHTML = matches.map(m => `<div class="autocomplete-item">${m}</div>`).join('');
+      list.classList.remove('hidden');
+    });
+
+    list.addEventListener('mousedown', (e) => {
+      const item = e.target.closest('.autocomplete-item');
+      if (!item) return;
+      e.preventDefault(); // keep focus on the input so blur doesn't fire first
+      input.value = item.textContent;
+      list.classList.add('hidden');
+      list.innerHTML = '';
+      input.focus();
+    });
+
+    input.addEventListener('blur', () => {
+      setTimeout(() => list.classList.add('hidden'), 150);
+    });
+  }
+
+  setupAutocomplete('manual-nombre', 'manual-nombre-suggestions');
+  setupAutocomplete('edit-nombre', 'edit-nombre-suggestions');
 
   renderItems();
 </script>
