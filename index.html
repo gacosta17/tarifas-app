@@ -2,270 +2,526 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Tarifas - Registro de artículos</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Registro de artículos</title>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f2f2f7;
-    padding: 20px;
-    padding-bottom: 60px;
+  :root {
+    --color-primary: #F2A900;
+    --color-primary-press: #cf9000;
+    --color-dark: #000000;
+    --color-bg: #f4f4f4;
+    --color-card: #ffffff;
+    --color-text: #111111;
+    --color-text-muted: #6e6e6e;
+    --color-border: #e2e2e2;
+    --color-danger: #c0392b;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
-  h1 { font-size: 20px; margin: 0 0 16px; text-align: center; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #1a1a1a;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--color-text);
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--color-bg);
+    overflow: hidden;
+  }
+
+  .app-header {
+    flex: none;
+    background: var(--color-dark);
+    padding: calc(var(--safe-top) + 14px) 20px 16px;
+    text-align: center;
+    border-bottom: 3px solid var(--color-primary);
+  }
+  .brand {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--color-primary);
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .brand-sub {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #cfcfcf;
+    margin-top: 3px;
+  }
+
+  main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 16px 24px;
+  }
+
+  .tab-bar {
+    flex: none;
+    display: flex;
+    background: var(--color-card);
+    border-top: 1px solid var(--color-border);
+    padding: 6px 10px calc(6px + var(--safe-bottom));
+  }
   .tab-btn {
     flex: 1;
-    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
     border: none;
-    border-radius: 12px;
-    background: #e5e5ea;
-    color: #1c1c1e;
-    font-size: 15px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    color: var(--color-text-muted);
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.3px;
   }
-  .tab-btn.active { background: #007aff; color: white; }
+  .tab-btn .icon { line-height: 1; }
+  .tab-btn .icon svg { width: 22px; height: 22px; display: block; }
+  .tab-btn.active { color: var(--color-primary-press); }
+  .tab-btn.active .icon { transform: scale(1.05); }
+
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
   .card {
-    background: white;
-    border-radius: 14px;
-    padding: 16px;
+    background: var(--color-card);
+    border-radius: 16px;
+    padding: 18px;
     margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--color-border);
   }
   .hidden { display: none !important; }
-  label { display: block; font-size: 13px; color: #666; margin: 12px 0 4px; }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--color-dark);
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--color-primary);
+    display: inline-block;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin: 14px 0 6px;
+  }
   input[type=text], input[type=number], select {
     width: 100%;
-    padding: 12px;
-    border: 1px solid #d1d1d6;
+    padding: 13px 14px;
+    border: 1.5px solid var(--color-border);
     border-radius: 10px;
     font-size: 16px;
-    background: white;
+    background: #fff;
+    color: var(--color-text);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236e6e6e'><path d='M5 7l5 6 5-6z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 18px;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(242,169,0,0.18);
   }
   select:invalid { color: #999; }
+
   #reader {
     width: 100%;
     border-radius: 12px;
     overflow: hidden;
   }
   .ean-result {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 700;
+    letter-spacing: 0.5px;
     text-align: center;
-    padding: 10px;
-    background: #f2f2f7;
+    padding: 12px;
+    background: var(--color-bg);
     border-radius: 10px;
     margin-bottom: 8px;
+    color: var(--color-dark);
   }
-  .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 18px; }
   button.primary, button.secondary {
     flex: 1;
-    padding: 14px;
+    padding: 15px;
     border: none;
     border-radius: 10px;
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: transform 0.1s ease;
   }
-  button.primary { background: #007aff; color: white; }
-  button.secondary { background: #e5e5ea; color: #1c1c1e; }
-  button:active { opacity: 0.7; }
+  button.primary { background: var(--color-primary); color: #000; }
+  button.secondary { background: var(--color-bg); color: var(--color-text-muted); border: 1.5px solid var(--color-border); }
+  button:active { transform: scale(0.97); }
+  button.primary:active { background: var(--color-primary-press); }
+
   .item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid #f0f0f0;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-border);
   }
   .item:last-child { border-bottom: none; }
-  .item-info { font-size: 15px; }
-  .item-sub { font-size: 13px; color: #888; }
-  .item-price { font-weight: 700; font-size: 16px; }
-  .del-btn { background: none; border: none; color: #ff3b30; font-size: 14px; margin-left: 12px; padding: 4px 8px; }
-  .empty { text-align: center; color: #999; padding: 20px 0; font-size: 14px; }
-  #camera-error { color: #ff3b30; font-size: 14px; text-align: center; padding: 12px; }
+  .item-info { font-size: 15px; font-weight: 600; min-width: 0; }
+  .item-info .item-label { overflow-wrap: break-word; }
+  .item-sub {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .item-right { display: flex; align-items: center; flex: none; margin-left: 10px; }
+  .item-price { font-weight: 800; font-size: 16px; color: var(--color-dark); white-space: nowrap; }
+  .del-btn {
+    background: none;
+    border: none;
+    color: var(--color-danger);
+    font-size: 18px;
+    margin-left: 10px;
+    padding: 6px 8px;
+    line-height: 1;
+  }
+  .empty { text-align: center; color: var(--color-text-muted); padding: 28px 0; font-size: 13px; }
+  #camera-error { color: #ff6b5b; font-size: 13px; text-align: center; padding: 12px; }
+
+  .scanner-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.94);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px;
+    padding-top: calc(20px + var(--safe-top));
+    padding-bottom: calc(20px + var(--safe-bottom));
+  }
+  .scanner-hint { text-align: center; font-size: 12px; color: #ddd; margin-top: 10px; }
+  .ean-field-row { display: flex; gap: 8px; }
+  .ean-field-row input { flex: 1; }
+  .ean-field-row button { flex: none; padding: 13px 16px; }
+
+  @media (min-width: 600px) {
+    body { display: flex; align-items: center; justify-content: center; }
+    .app {
+      height: 90vh;
+      max-height: 860px;
+      border-radius: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      overflow: hidden;
+    }
+  }
 </style>
 </head>
 <body>
-  <h1>Registro de artículos</h1>
+<div class="app">
 
-  <div class="tabs">
-    <button class="tab-btn active" id="tab-scan-btn" onclick="showMode('scan')">📷 Escanear</button>
-    <button class="tab-btn" id="tab-manual-btn" onclick="showMode('manual')">✏️ Manual</button>
+  <div class="app-header">
+    <p class="brand">Registro de artículos</p>
+    <div class="brand-sub">Perfumería</div>
   </div>
 
-  <!-- MODO ESCANEO -->
-  <div class="card" id="mode-scan">
-    <div id="scan-start">
-      <button class="primary" style="width:100%" onclick="startScan()">Iniciar cámara</button>
-      <div id="camera-error"></div>
-    </div>
-    <div id="scan-live" class="hidden">
-      <div id="reader"></div>
-      <div class="btn-row">
-        <button class="secondary" style="width:100%" onclick="stopScan()">Cancelar</button>
+  <main>
+    <!-- MODO ESCANEO -->
+    <div class="card" id="mode-scan">
+      <div class="section-title">Escanear código de barras</div>
+      <div id="scan-trigger">
+        <button class="primary" style="width:100%" onclick="openScanner('scan')">Iniciar cámara</button>
+      </div>
+      <div id="scan-form" class="hidden">
+        <div class="ean-result" id="scanned-ean"></div>
+        <label for="scan-pvp">PVP del artículo (€)</label>
+        <input type="number" id="scan-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+        <div class="btn-row">
+          <button class="secondary" onclick="resetScanForm()">Cancelar</button>
+          <button class="primary" onclick="saveScan()">Guardar</button>
+        </div>
       </div>
     </div>
-    <div id="scan-form" class="hidden">
-      <div class="ean-result" id="scanned-ean"></div>
-      <label for="scan-pvp">PVP del artículo (€)</label>
-      <input type="number" id="scan-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+
+    <!-- MODO MANUAL -->
+    <div class="card hidden" id="mode-manual">
+      <div class="section-title">Añadir manualmente</div>
+
+      <label for="manual-nombre">Nombre de la fragancia</label>
+      <input type="text" id="manual-nombre" placeholder="Ej: Bleu de Chanel" required>
+
+      <label for="manual-ean">EAN (opcional)</label>
+      <div class="ean-field-row">
+        <input type="text" id="manual-ean" placeholder="Sin escanear" readonly>
+        <button class="secondary icon-btn" onclick="openScanner('manual')" aria-label="Escanear EAN">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        </button>
+      </div>
+
+      <label for="manual-tipo">Concentración</label>
+      <select id="manual-tipo" required>
+        <option value="" disabled selected>-- Selecciona --</option>
+        <option value="EDT">EDT — Eau de Toilette</option>
+        <option value="EDP">EDP — Eau de Parfum</option>
+        <option value="PARFUM">Parfum</option>
+        <option value="LE PARFUM">Le Parfum</option>
+        <option value="ELIXIR">Elixir</option>
+        <option value="OTRO">Otro</option>
+      </select>
+
+      <label for="manual-ml">Mililitros</label>
+      <select id="manual-ml" required onchange="toggleMlOtro()">
+        <option value="" disabled selected>-- Selecciona --</option>
+        <option value="15">15 ml</option>
+        <option value="30">30 ml</option>
+        <option value="50">50 ml</option>
+        <option value="75">75 ml</option>
+        <option value="80">80 ml</option>
+        <option value="100">100 ml</option>
+        <option value="150">150 ml</option>
+        <option value="200">200 ml</option>
+        <option value="OTRO">Otro</option>
+      </select>
+      <input type="number" id="manual-ml-otro" class="hidden" inputmode="numeric" min="1" placeholder="Especifica los ml" style="margin-top:8px;">
+
+      <label for="manual-pvp">PVP del artículo (€)</label>
+      <input type="number" id="manual-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+
       <div class="btn-row">
-        <button class="secondary" onclick="resetScanForm()">Cancelar</button>
-        <button class="primary" onclick="saveScan()">Guardar</button>
+        <button class="primary" style="width:100%" onclick="saveManual()">Guardar</button>
       </div>
     </div>
+
+    <div class="card">
+      <div class="section-title">Artículos guardados</div>
+      <div id="items-list"></div>
+      <div class="btn-row">
+        <button class="secondary" style="width:100%" onclick="exportExcel()">⬇️ Descargar Excel</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-scan-btn" onclick="showMode('scan')">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span>Escanear
+    </button>
+    <button class="tab-btn" id="tab-manual-btn" onclick="showMode('manual')">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span>Manual
+    </button>
   </div>
 
-  <!-- MODO MANUAL -->
-  <div class="card hidden" id="mode-manual">
-    <label for="manual-nombre">Nombre del artículo</label>
-    <input type="text" id="manual-nombre" placeholder="Ej: Agua mineral" required>
-
-    <label for="manual-ml">Mililitros</label>
-    <select id="manual-ml" required>
-      <option value="" disabled selected>-- Selecciona --</option>
-      <option value="200">200 ml</option>
-      <option value="250">250 ml</option>
-      <option value="330">330 ml</option>
-      <option value="500">500 ml</option>
-      <option value="750">750 ml</option>
-      <option value="1000">1000 ml</option>
-      <option value="1500">1500 ml</option>
-      <option value="2000">2000 ml</option>
-    </select>
-
-    <label for="manual-pvp">PVP del artículo (€)</label>
-    <input type="number" id="manual-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
-
+  <div class="scanner-overlay hidden" id="scanner-overlay">
+    <div id="reader"></div>
+    <div class="scanner-hint">Encuadra el código de barras bien iluminado, a unos 10-15 cm, hasta que llene el recuadro</div>
+    <div id="camera-error"></div>
     <div class="btn-row">
-      <button class="primary" style="width:100%" onclick="saveManual()">Guardar</button>
+      <button class="secondary" style="width:100%" onclick="stopScan()">Cancelar</button>
     </div>
   </div>
 
-  <div class="card">
-    <div id="items-list"></div>
-  </div>
+</div>
 
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script>
-    let html5QrCode = null;
-    let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+  let html5QrCode = null;
+  let scanTarget = 'scan';
+  let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
 
-    function showMode(mode) {
-      document.getElementById('mode-scan').classList.toggle('hidden', mode !== 'scan');
-      document.getElementById('mode-manual').classList.toggle('hidden', mode !== 'manual');
-      document.getElementById('tab-scan-btn').classList.toggle('active', mode === 'scan');
-      document.getElementById('tab-manual-btn').classList.toggle('active', mode === 'manual');
-      if (mode !== 'scan') stopScan();
-    }
+  function showMode(mode) {
+    document.getElementById('mode-scan').classList.toggle('hidden', mode !== 'scan');
+    document.getElementById('mode-manual').classList.toggle('hidden', mode !== 'manual');
+    document.getElementById('tab-scan-btn').classList.toggle('active', mode === 'scan');
+    document.getElementById('tab-manual-btn').classList.toggle('active', mode === 'manual');
+    if (mode !== 'scan') stopScan();
+  }
 
-    function startScan() {
-      document.getElementById('camera-error').textContent = '';
-      document.getElementById('scan-start').classList.add('hidden');
-      document.getElementById('scan-live').classList.remove('hidden');
+  function openScanner(target) {
+    scanTarget = target;
+    document.getElementById('camera-error').textContent = '';
+    document.getElementById('scanner-overlay').classList.remove('hidden');
 
-      html5QrCode = new Html5Qrcode("reader");
-      const config = {
-        fps: 10,
-        qrbox: { width: 250, height: 150 },
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E
-        ]
-      };
+    html5QrCode = new Html5Qrcode("reader", {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128
+      ],
+      verbose: false
+    });
+    const config = {
+      fps: 10,
+      qrbox: { width: 280, height: 130 },
+      disableFlip: true,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    };
 
-      html5QrCode.start(
-        { facingMode: "environment" },
-        config,
-        (decodedText) => onScanSuccess(decodedText),
-        () => { /* ignore per-frame decode errors */ }
-      ).catch((err) => {
-        document.getElementById('scan-start').classList.remove('hidden');
-        document.getElementById('scan-live').classList.add('hidden');
-        document.getElementById('camera-error').textContent =
-          'No se pudo acceder a la cámara. Recuerda: necesitas https:// o localhost. Detalle: ' + err;
-      });
-    }
+    html5QrCode.start(
+      { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+      config,
+      (decodedText) => onScanSuccess(decodedText),
+      () => { /* ignore per-frame decode errors */ }
+    ).catch((err) => {
+      document.getElementById('camera-error').textContent =
+        'No se pudo acceder a la cámara. Recuerda: necesitas https:// o localhost. Detalle: ' + err;
+    });
+  }
 
-    function onScanSuccess(eanCode) {
-      stopScan();
+  function onScanSuccess(eanCode) {
+    stopScan();
+    if (scanTarget === 'manual') {
+      document.getElementById('manual-ean').value = eanCode;
+    } else {
+      document.getElementById('scan-trigger').classList.add('hidden');
       document.getElementById('scanned-ean').textContent = 'EAN: ' + eanCode;
       document.getElementById('scan-form').dataset.ean = eanCode;
       document.getElementById('scan-form').classList.remove('hidden');
     }
+  }
 
-    function stopScan() {
-      if (html5QrCode) {
-        html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
-        html5QrCode = null;
-      }
-      document.getElementById('scan-start').classList.remove('hidden');
-      document.getElementById('scan-live').classList.add('hidden');
+  function stopScan() {
+    if (html5QrCode) {
+      html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
+      html5QrCode = null;
     }
+    document.getElementById('scanner-overlay').classList.add('hidden');
+  }
 
-    function resetScanForm() {
-      document.getElementById('scan-form').classList.add('hidden');
-      document.getElementById('scan-pvp').value = '';
-    }
+  function resetScanForm() {
+    document.getElementById('scan-form').classList.add('hidden');
+    document.getElementById('scan-trigger').classList.remove('hidden');
+    document.getElementById('scan-pvp').value = '';
+  }
 
-    function saveScan() {
-      const ean = document.getElementById('scan-form').dataset.ean;
-      const pvp = document.getElementById('scan-pvp').value;
-      if (!pvp) { alert('Introduce el PVP'); return; }
-      items.unshift({ ean, pvp: parseFloat(pvp), fecha: new Date().toISOString() });
-      persist();
-      resetScanForm();
-    }
+  function saveScan() {
+    const ean = document.getElementById('scan-form').dataset.ean;
+    const pvp = document.getElementById('scan-pvp').value;
+    if (!pvp) { alert('Introduce el PVP'); return; }
+    items.unshift({ ean, pvp: parseFloat(pvp), fecha: new Date().toISOString() });
+    persist();
+    resetScanForm();
+  }
 
-    function saveManual() {
-      const nombre = document.getElementById('manual-nombre').value.trim();
-      const ml = document.getElementById('manual-ml').value;
-      const pvp = document.getElementById('manual-pvp').value;
-      if (!nombre) { alert('Introduce el nombre'); return; }
-      if (!ml) { alert('Selecciona los mililitros'); return; }
-      if (!pvp) { alert('Introduce el PVP'); return; }
-      items.unshift({ nombre, ml: parseInt(ml), pvp: parseFloat(pvp), fecha: new Date().toISOString() });
-      persist();
-      document.getElementById('manual-nombre').value = '';
-      document.getElementById('manual-ml').value = '';
-      document.getElementById('manual-pvp').value = '';
-    }
+  function toggleMlOtro() {
+    const isOtro = document.getElementById('manual-ml').value === 'OTRO';
+    document.getElementById('manual-ml-otro').classList.toggle('hidden', !isOtro);
+    if (!isOtro) document.getElementById('manual-ml-otro').value = '';
+  }
 
-    function deleteItem(index) {
-      items.splice(index, 1);
-      persist();
-    }
+  function saveManual() {
+    const nombre = document.getElementById('manual-nombre').value.trim();
+    const ean = document.getElementById('manual-ean').value.trim();
+    const tipo = document.getElementById('manual-tipo').value;
+    const mlSelect = document.getElementById('manual-ml').value;
+    const mlOtro = document.getElementById('manual-ml-otro').value;
+    const pvp = document.getElementById('manual-pvp').value;
+    if (!nombre) { alert('Introduce el nombre'); return; }
+    if (!tipo) { alert('Selecciona la concentración (EDT, EDP...)'); return; }
+    if (!mlSelect) { alert('Selecciona los mililitros'); return; }
+    if (mlSelect === 'OTRO' && !mlOtro) { alert('Especifica los mililitros'); return; }
+    if (!pvp) { alert('Introduce el PVP'); return; }
+    const ml = mlSelect === 'OTRO' ? parseInt(mlOtro) : parseInt(mlSelect);
+    items.unshift({ nombre, ean: ean || undefined, tipo, ml, pvp: parseFloat(pvp), fecha: new Date().toISOString() });
+    persist();
+    document.getElementById('manual-nombre').value = '';
+    document.getElementById('manual-ean').value = '';
+    document.getElementById('manual-tipo').value = '';
+    document.getElementById('manual-ml').value = '';
+    document.getElementById('manual-ml-otro').value = '';
+    document.getElementById('manual-ml-otro').classList.add('hidden');
+    document.getElementById('manual-pvp').value = '';
+  }
 
-    function persist() {
-      localStorage.setItem('tarifas-items', JSON.stringify(items));
-      renderItems();
-    }
+  function deleteItem(index) {
+    items.splice(index, 1);
+    persist();
+  }
 
-    function renderItems() {
-      const list = document.getElementById('items-list');
-      if (items.length === 0) {
-        list.innerHTML = '<div class="empty">Sin artículos guardados todavía</div>';
-        return;
-      }
-      list.innerHTML = items.map((it, i) => {
-        const label = it.ean ? ('EAN ' + it.ean) : it.nombre;
-        const sub = it.ml ? (it.ml + ' ml') : (it.ean ? 'Escaneado' : '');
-        return `<div class="item">
-          <div class="item-info">${label}${sub ? `<div class="item-sub">${sub}</div>` : ''}</div>
-          <div style="display:flex;align-items:center;">
-            <div class="item-price">${it.pvp.toFixed(2)} €</div>
-            <button class="del-btn" onclick="deleteItem(${i})">Borrar</button>
-          </div>
-        </div>`;
-      }).join('');
-    }
-
+  function persist() {
+    localStorage.setItem('tarifas-items', JSON.stringify(items));
     renderItems();
-  </script>
+  }
+
+  function exportExcel() {
+    if (items.length === 0) { alert('No hay artículos guardados todavía'); return; }
+    const rows = items.map(it => ({
+      'EAN': it.ean || '',
+      'Nombre': it.nombre || '',
+      'Concentración': it.tipo || '',
+      'Mililitros': it.ml || '',
+      'PVP (€)': it.pvp,
+      'Fecha': new Date(it.fecha).toLocaleString('es-ES')
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Artículos');
+    XLSX.writeFile(wb, 'articulos.xlsx');
+  }
+
+  function renderItems() {
+    const list = document.getElementById('items-list');
+    if (items.length === 0) {
+      list.innerHTML = '<div class="empty">Sin artículos guardados todavía</div>';
+      return;
+    }
+    list.innerHTML = items.map((it, i) => {
+      const label = it.nombre || ('EAN ' + it.ean);
+      const subParts = [];
+      if (it.tipo) subParts.push(it.tipo);
+      if (it.ml) subParts.push(it.ml + ' ml');
+      if (it.nombre && it.ean) subParts.push('EAN ' + it.ean);
+      if (!it.tipo && !it.ml && !it.nombre) subParts.push('Escaneado');
+      return `<div class="item">
+        <div class="item-info">
+          <div class="item-label">${label}</div>
+          ${subParts.length ? `<div class="item-sub">${subParts.join(' · ')}</div>` : ''}
+        </div>
+        <div class="item-right">
+          <div class="item-price">${it.pvp.toFixed(2)} €</div>
+          <button class="del-btn" onclick="deleteItem(${i})" aria-label="Borrar">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  renderItems();
+</script>
 </body>
 </html>
