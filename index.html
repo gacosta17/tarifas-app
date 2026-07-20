@@ -422,6 +422,9 @@
 <script>
   let html5QrCode = null;
   let scanTarget = 'scan';
+  let barcodeDetector = null;
+  let autoDetectInterval = null;
+  const BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
   let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
   let catalog = JSON.parse(localStorage.getItem('tarifas-catalog') || '[]');
   let activeCatalogIndex = null;
@@ -464,16 +467,42 @@
       config,
       (decodedText) => onScanSuccess(decodedText),
       () => { /* ignore per-frame decode errors */ }
-    ).catch((err) => {
+    ).then(() => {
+      startNativeAutoDetect();
+    }).catch((err) => {
       document.getElementById('camera-error').textContent =
         'No se pudo acceder a la cámara. Recuerda: necesitas https:// o localhost. Detalle: ' + err;
     });
   }
 
-  function captureFrame() {
+  function startNativeAutoDetect() {
+    if (!('BarcodeDetector' in window)) return;
+    try {
+      barcodeDetector = new BarcodeDetector({ formats: BARCODE_FORMATS });
+    } catch (e) { barcodeDetector = null; return; }
+    autoDetectInterval = setInterval(async () => {
+      const videoEl = document.querySelector('#reader video');
+      if (!videoEl || !videoEl.videoWidth || !barcodeDetector) return;
+      try {
+        const codes = await barcodeDetector.detect(videoEl);
+        if (codes.length > 0) onScanSuccess(codes[0].rawValue);
+      } catch (e) { /* ignore per-tick detection errors */ }
+    }, 350);
+  }
+
+  async function captureFrame() {
     const videoEl = document.querySelector('#reader video');
     if (!videoEl || !videoEl.videoWidth) { alert('La cámara todavía no está lista, espera un segundo'); return; }
     document.getElementById('camera-error').textContent = 'Analizando...';
+
+    if ('BarcodeDetector' in window) {
+      try {
+        const detector = barcodeDetector || new BarcodeDetector({ formats: BARCODE_FORMATS });
+        const codes = await detector.detect(videoEl);
+        if (codes.length > 0) { onScanSuccess(codes[0].rawValue); return; }
+      } catch (e) { /* native detector unavailable/failed this tick, fall back below */ }
+    }
+
     const canvas = document.createElement('canvas');
     canvas.width = videoEl.videoWidth;
     canvas.height = videoEl.videoHeight;
@@ -495,7 +524,7 @@
         .then((decodedText) => onScanSuccess(decodedText))
         .catch(() => {
           document.getElementById('camera-error').textContent =
-            'No se detectó ningún código en la captura. Acércate/aléjate, mejora la luz y vuelve a pulsar Capturar.';
+            'No se detectó ningún código. Acércate a 8-10 cm, evita reflejos y que el código ocupe todo el ancho del recuadro.';
         });
     }, 'image/png');
   }
@@ -514,6 +543,8 @@
 
   function stopScan() {
     document.getElementById('scanner-overlay').classList.add('hidden');
+    if (autoDetectInterval) { clearInterval(autoDetectInterval); autoDetectInterval = null; }
+    barcodeDetector = null;
     const scanner = html5QrCode;
     html5QrCode = null;
     if (scanner) {
