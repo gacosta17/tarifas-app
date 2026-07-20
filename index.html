@@ -159,10 +159,10 @@
   }
   select:invalid { color: #999; }
 
-  #reader {
+  #scanner-video {
     width: 100%;
     border-radius: 12px;
-    overflow: hidden;
+    background: #000;
   }
   .ean-result {
     font-size: 16px;
@@ -392,8 +392,7 @@
   </div>
 
   <div class="scanner-overlay hidden" id="scanner-overlay">
-    <div id="reader"></div>
-    <div id="reader-hidden-capture" style="display:none;"></div>
+    <video id="scanner-video" autoplay playsinline muted></video>
     <div class="scanner-hint">Encuadra el código de barras bien iluminado y pulsa "Capturar"</div>
     <div id="camera-error"></div>
     <div class="btn-row">
@@ -417,14 +416,11 @@
 
 </div>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-  let html5QrCode = null;
+  let codeReader = null;
   let scanTarget = 'scan';
-  let barcodeDetector = null;
-  let autoDetectInterval = null;
-  const BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
   let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
   let catalog = JSON.parse(localStorage.getItem('tarifas-catalog') || '[]');
   let activeCatalogIndex = null;
@@ -440,93 +436,49 @@
     if (mode === 'catalogo') refreshCatalogView();
   }
 
+  function barcodeHints() {
+    const formats = [
+      ZXingBrowser.BarcodeFormat.EAN_13,
+      ZXingBrowser.BarcodeFormat.EAN_8,
+      ZXingBrowser.BarcodeFormat.UPC_A,
+      ZXingBrowser.BarcodeFormat.UPC_E,
+      ZXingBrowser.BarcodeFormat.CODE_128
+    ];
+    const hints = new Map();
+    hints.set(2, formats); // ZXing DecodeHintType.POSSIBLE_FORMATS
+    hints.set(3, true);    // ZXing DecodeHintType.TRY_HARDER
+    return hints;
+  }
+
   function openScanner(target) {
     scanTarget = target;
     document.getElementById('camera-error').textContent = '';
     document.getElementById('scanner-overlay').classList.remove('hidden');
 
-    html5QrCode = new Html5Qrcode("reader", {
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.UPC_A,
-        Html5QrcodeSupportedFormats.UPC_E,
-        Html5QrcodeSupportedFormats.CODE_128
-      ],
-      verbose: false
-    });
-    const config = {
-      fps: 10,
-      qrbox: { width: 280, height: 130 },
-      disableFlip: true,
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-    };
-
-    html5QrCode.start(
-      { facingMode: "environment" },
-      config,
-      (decodedText) => onScanSuccess(decodedText),
-      () => { /* ignore per-frame decode errors */ }
-    ).then(() => {
-      startNativeAutoDetect();
+    codeReader = new ZXingBrowser.BrowserMultiFormatReader(barcodeHints(), 300);
+    codeReader.decodeFromVideoDevice(undefined, 'scanner-video', (result) => {
+      if (result) onScanSuccess(result.getText());
     }).catch((err) => {
       document.getElementById('camera-error').textContent =
         'No se pudo acceder a la cámara. Recuerda: necesitas https:// o localhost. Detalle: ' + err;
     });
   }
 
-  function startNativeAutoDetect() {
-    if (!('BarcodeDetector' in window)) return;
-    try {
-      barcodeDetector = new BarcodeDetector({ formats: BARCODE_FORMATS });
-    } catch (e) { barcodeDetector = null; return; }
-    autoDetectInterval = setInterval(async () => {
-      const videoEl = document.querySelector('#reader video');
-      if (!videoEl || !videoEl.videoWidth || !barcodeDetector) return;
-      try {
-        const codes = await barcodeDetector.detect(videoEl);
-        if (codes.length > 0) onScanSuccess(codes[0].rawValue);
-      } catch (e) { /* ignore per-tick detection errors */ }
-    }, 350);
-  }
-
-  async function captureFrame() {
-    const videoEl = document.querySelector('#reader video');
-    if (!videoEl || !videoEl.videoWidth) { alert('La cámara todavía no está lista, espera un segundo'); return; }
+  function captureFrame() {
+    const videoEl = document.getElementById('scanner-video');
+    if (!codeReader || !videoEl.videoWidth) { alert('La cámara todavía no está lista, espera un segundo'); return; }
     document.getElementById('camera-error').textContent = 'Analizando...';
-
-    if ('BarcodeDetector' in window) {
-      try {
-        const detector = barcodeDetector || new BarcodeDetector({ formats: BARCODE_FORMATS });
-        const codes = await detector.detect(videoEl);
-        if (codes.length > 0) { onScanSuccess(codes[0].rawValue); return; }
-      } catch (e) { /* native detector unavailable/failed this tick, fall back below */ }
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoEl.videoWidth;
+      canvas.height = videoEl.videoHeight;
+      canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      const result = codeReader.decodeFromCanvas(canvas);
+      onScanSuccess(result.getText());
+    } catch (e) {
+      document.getElementById('camera-error').textContent =
+        'No se detectó ningún código. Acércate a 8-10 cm, evita reflejos y que el código ocupe todo el ancho del recuadro.';
     }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = videoEl.videoWidth;
-    canvas.height = videoEl.videoHeight;
-    canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const file = new File([blob], 'captura.png', { type: 'image/png' });
-      const tempScanner = new Html5Qrcode("reader-hidden-capture", {
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128
-        ],
-        verbose: false
-      });
-      tempScanner.scanFile(file, false)
-        .then((decodedText) => onScanSuccess(decodedText))
-        .catch(() => {
-          document.getElementById('camera-error').textContent =
-            'No se detectó ningún código. Acércate a 8-10 cm, evita reflejos y que el código ocupe todo el ancho del recuadro.';
-        });
-    }, 'image/png');
   }
 
   function onScanSuccess(eanCode) {
@@ -543,14 +495,9 @@
 
   function stopScan() {
     document.getElementById('scanner-overlay').classList.add('hidden');
-    if (autoDetectInterval) { clearInterval(autoDetectInterval); autoDetectInterval = null; }
-    barcodeDetector = null;
-    const scanner = html5QrCode;
-    html5QrCode = null;
-    if (scanner) {
-      try {
-        scanner.stop().then(() => scanner.clear()).catch(() => {});
-      } catch (e) { /* scanner was already stopped/starting, nothing more to do */ }
+    if (codeReader) {
+      try { codeReader.reset(); } catch (e) { /* already stopped */ }
+      codeReader = null;
     }
   }
 
