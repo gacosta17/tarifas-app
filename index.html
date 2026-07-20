@@ -253,8 +253,8 @@
     padding-top: calc(20px + var(--safe-top));
     padding-bottom: calc(20px + var(--safe-bottom));
   }
-  .modal-overlay .card { width: 100%; margin: 0; }
-  .catalog-item { cursor: pointer; }
+  .modal-overlay .card { width: 100%; margin: 0; max-height: 90vh; overflow-y: auto; }
+  .item-clickable { cursor: pointer; }
   .catalog-check { font-size: 18px; }
 
   @media (min-width: 600px) {
@@ -414,6 +414,52 @@
     </div>
   </div>
 
+  <div class="modal-overlay hidden" id="item-edit-overlay">
+    <div class="card">
+      <div class="section-title">Editar artículo</div>
+
+      <label for="edit-nombre">Nombre</label>
+      <input type="text" id="edit-nombre" placeholder="Ej: Bleu de Chanel">
+
+      <label for="edit-ean">EAN</label>
+      <input type="text" id="edit-ean" placeholder="Sin EAN">
+
+      <label for="edit-tipo">Concentración</label>
+      <select id="edit-tipo">
+        <option value="">-- Sin especificar --</option>
+        <option value="EDT">EDT — Eau de Toilette</option>
+        <option value="EDP">EDP — Eau de Parfum</option>
+        <option value="PARFUM">Parfum</option>
+        <option value="LE PARFUM">Le Parfum</option>
+        <option value="ELIXIR">Elixir</option>
+        <option value="OTRO">Otro</option>
+      </select>
+
+      <label for="edit-ml">Mililitros</label>
+      <select id="edit-ml" onchange="toggleEditMlOtro()">
+        <option value="">-- Sin especificar --</option>
+        <option value="15">15 ml</option>
+        <option value="30">30 ml</option>
+        <option value="50">50 ml</option>
+        <option value="75">75 ml</option>
+        <option value="80">80 ml</option>
+        <option value="100">100 ml</option>
+        <option value="150">150 ml</option>
+        <option value="200">200 ml</option>
+        <option value="OTRO">Otro</option>
+      </select>
+      <input type="number" id="edit-ml-otro" class="hidden" inputmode="numeric" min="1" placeholder="Especifica los ml" style="margin-top:8px;">
+
+      <label for="edit-pvp">PVP del artículo (€)</label>
+      <input type="number" id="edit-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+
+      <div class="btn-row">
+        <button class="secondary" style="width:100%" onclick="closeItemEditor()">Cancelar</button>
+        <button class="primary" style="width:100%" onclick="saveItemEdit()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script src="https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
@@ -424,6 +470,8 @@
   let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
   let catalog = JSON.parse(localStorage.getItem('tarifas-catalog') || '[]');
   let activeCatalogIndex = null;
+  let activeEditIndex = null;
+  const KNOWN_ML_OPTIONS = ['15', '30', '50', '75', '80', '100', '150', '200'];
 
   function showMode(mode) {
     document.getElementById('mode-scan').classList.toggle('hidden', mode !== 'scan');
@@ -619,7 +667,7 @@
         if (c.tipo) subParts.push(c.tipo);
         if (c.ml) subParts.push(c.ml + ' ml');
         if (c.ean && c.nombre) subParts.push('EAN ' + c.ean);
-        return `<div class="item catalog-item" onclick="openCatalogPriceForm(${idx})">
+        return `<div class="item item-clickable" onclick="openCatalogPriceForm(${idx})">
           <div class="item-info">
             <div class="item-label">${c.nombre || ('EAN ' + c.ean)}</div>
             ${subParts.length ? `<div class="item-sub">${subParts.join(' · ')}</div>` : ''}
@@ -693,18 +741,77 @@
       if (it.tipo) subParts.push(it.tipo);
       if (it.ml) subParts.push(it.ml + ' ml');
       if (it.nombre && it.ean) subParts.push('EAN ' + it.ean);
-      if (!it.tipo && !it.ml && !it.nombre) subParts.push('Escaneado');
-      return `<div class="item">
+      if (!it.nombre || !it.tipo || !it.ml) subParts.push('Toca para completar');
+      return `<div class="item item-clickable" onclick="openItemEditor(${i})">
         <div class="item-info">
           <div class="item-label">${label}</div>
           ${subParts.length ? `<div class="item-sub">${subParts.join(' · ')}</div>` : ''}
         </div>
         <div class="item-right">
           <div class="item-price">${it.pvp.toFixed(2)} €</div>
-          <button class="del-btn" onclick="deleteItem(${i})" aria-label="Borrar">✕</button>
+          <button class="del-btn" onclick="event.stopPropagation(); deleteItem(${i})" aria-label="Borrar">✕</button>
         </div>
       </div>`;
     }).join('');
+  }
+
+  function openItemEditor(index) {
+    activeEditIndex = index;
+    const it = items[index];
+    document.getElementById('edit-nombre').value = it.nombre || '';
+    document.getElementById('edit-ean').value = it.ean || '';
+    document.getElementById('edit-tipo').value = it.tipo || '';
+
+    const mlOtroInput = document.getElementById('edit-ml-otro');
+    if (it.ml && KNOWN_ML_OPTIONS.includes(String(it.ml))) {
+      document.getElementById('edit-ml').value = String(it.ml);
+      mlOtroInput.value = '';
+      mlOtroInput.classList.add('hidden');
+    } else if (it.ml) {
+      document.getElementById('edit-ml').value = 'OTRO';
+      mlOtroInput.value = it.ml;
+      mlOtroInput.classList.remove('hidden');
+    } else {
+      document.getElementById('edit-ml').value = '';
+      mlOtroInput.value = '';
+      mlOtroInput.classList.add('hidden');
+    }
+
+    document.getElementById('edit-pvp').value = it.pvp;
+    document.getElementById('item-edit-overlay').classList.remove('hidden');
+  }
+
+  function toggleEditMlOtro() {
+    const isOtro = document.getElementById('edit-ml').value === 'OTRO';
+    document.getElementById('edit-ml-otro').classList.toggle('hidden', !isOtro);
+    if (!isOtro) document.getElementById('edit-ml-otro').value = '';
+  }
+
+  function closeItemEditor() {
+    document.getElementById('item-edit-overlay').classList.add('hidden');
+    activeEditIndex = null;
+  }
+
+  function saveItemEdit() {
+    const nombre = document.getElementById('edit-nombre').value.trim();
+    const ean = document.getElementById('edit-ean').value.trim();
+    const tipo = document.getElementById('edit-tipo').value;
+    const mlSelect = document.getElementById('edit-ml').value;
+    const mlOtro = document.getElementById('edit-ml-otro').value;
+    const pvp = document.getElementById('edit-pvp').value;
+    if (!nombre && !ean) { alert('Introduce al menos el nombre o el EAN'); return; }
+    if (!pvp) { alert('Introduce el PVP'); return; }
+    const ml = mlSelect === 'OTRO' ? (parseInt(mlOtro) || undefined) : (mlSelect ? parseInt(mlSelect) : undefined);
+    items[activeEditIndex] = {
+      nombre: nombre || undefined,
+      ean: ean || undefined,
+      tipo: tipo || undefined,
+      ml,
+      pvp: parseFloat(pvp),
+      fecha: items[activeEditIndex].fecha
+    };
+    persist();
+    closeItemEditor();
   }
 
   renderItems();
