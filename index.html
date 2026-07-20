@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Tarifas - Registro de artículos</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #f2f2f7;
+    padding: 20px;
+    padding-bottom: 60px;
+  }
+  h1 { font-size: 20px; margin: 0 0 16px; text-align: center; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab-btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: #e5e5ea;
+    color: #1c1c1e;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tab-btn.active { background: #007aff; color: white; }
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .hidden { display: none !important; }
+  label { display: block; font-size: 13px; color: #666; margin: 12px 0 4px; }
+  input[type=text], input[type=number], select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d1d6;
+    border-radius: 10px;
+    font-size: 16px;
+    background: white;
+  }
+  select:invalid { color: #999; }
+  #reader {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .ean-result {
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding: 10px;
+    background: #f2f2f7;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+  button.primary, button.secondary {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  button.primary { background: #007aff; color: white; }
+  button.secondary { background: #e5e5ea; color: #1c1c1e; }
+  button:active { opacity: 0.7; }
+  .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .item:last-child { border-bottom: none; }
+  .item-info { font-size: 15px; }
+  .item-sub { font-size: 13px; color: #888; }
+  .item-price { font-weight: 700; font-size: 16px; }
+  .del-btn { background: none; border: none; color: #ff3b30; font-size: 14px; margin-left: 12px; padding: 4px 8px; }
+  .empty { text-align: center; color: #999; padding: 20px 0; font-size: 14px; }
+  #camera-error { color: #ff3b30; font-size: 14px; text-align: center; padding: 12px; }
+</style>
+</head>
+<body>
+  <h1>Registro de artículos</h1>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-scan-btn" onclick="showMode('scan')">📷 Escanear</button>
+    <button class="tab-btn" id="tab-manual-btn" onclick="showMode('manual')">✏️ Manual</button>
+  </div>
+
+  <!-- MODO ESCANEO -->
+  <div class="card" id="mode-scan">
+    <div id="scan-start">
+      <button class="primary" style="width:100%" onclick="startScan()">Iniciar cámara</button>
+      <div id="camera-error"></div>
+    </div>
+    <div id="scan-live" class="hidden">
+      <div id="reader"></div>
+      <div class="btn-row">
+        <button class="secondary" style="width:100%" onclick="stopScan()">Cancelar</button>
+      </div>
+    </div>
+    <div id="scan-form" class="hidden">
+      <div class="ean-result" id="scanned-ean"></div>
+      <label for="scan-pvp">PVP del artículo (€)</label>
+      <input type="number" id="scan-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+      <div class="btn-row">
+        <button class="secondary" onclick="resetScanForm()">Cancelar</button>
+        <button class="primary" onclick="saveScan()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODO MANUAL -->
+  <div class="card hidden" id="mode-manual">
+    <label for="manual-nombre">Nombre del artículo</label>
+    <input type="text" id="manual-nombre" placeholder="Ej: Agua mineral" required>
+
+    <label for="manual-ml">Mililitros</label>
+    <select id="manual-ml" required>
+      <option value="" disabled selected>-- Selecciona --</option>
+      <option value="200">200 ml</option>
+      <option value="250">250 ml</option>
+      <option value="330">330 ml</option>
+      <option value="500">500 ml</option>
+      <option value="750">750 ml</option>
+      <option value="1000">1000 ml</option>
+      <option value="1500">1500 ml</option>
+      <option value="2000">2000 ml</option>
+    </select>
+
+    <label for="manual-pvp">PVP del artículo (€)</label>
+    <input type="number" id="manual-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+
+    <div class="btn-row">
+      <button class="primary" style="width:100%" onclick="saveManual()">Guardar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="items-list"></div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    let html5QrCode = null;
+    let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
+
+    function showMode(mode) {
+      document.getElementById('mode-scan').classList.toggle('hidden', mode !== 'scan');
+      document.getElementById('mode-manual').classList.toggle('hidden', mode !== 'manual');
+      document.getElementById('tab-scan-btn').classList.toggle('active', mode === 'scan');
+      document.getElementById('tab-manual-btn').classList.toggle('active', mode === 'manual');
+      if (mode !== 'scan') stopScan();
+    }
+
+    function startScan() {
+      document.getElementById('camera-error').textContent = '';
+      document.getElementById('scan-start').classList.add('hidden');
+      document.getElementById('scan-live').classList.remove('hidden');
+
+      html5QrCode = new Html5Qrcode("reader");
+      const config = {
+        fps: 10,
+        qrbox: { width: 250, height: 150 },
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E
+        ]
+      };
+
+      html5QrCode.start(
+        { facingMode: "environment" },
+        config,
+        (decodedText) => onScanSuccess(decodedText),
+        () => { /* ignore per-frame decode errors */ }
+      ).catch((err) => {
+        document.getElementById('scan-start').classList.remove('hidden');
+        document.getElementById('scan-live').classList.add('hidden');
+        document.getElementById('camera-error').textContent =
+          'No se pudo acceder a la cámara. Recuerda: necesitas https:// o localhost. Detalle: ' + err;
+      });
+    }
+
+    function onScanSuccess(eanCode) {
+      stopScan();
+      document.getElementById('scanned-ean').textContent = 'EAN: ' + eanCode;
+      document.getElementById('scan-form').dataset.ean = eanCode;
+      document.getElementById('scan-form').classList.remove('hidden');
+    }
+
+    function stopScan() {
+      if (html5QrCode) {
+        html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
+        html5QrCode = null;
+      }
+      document.getElementById('scan-start').classList.remove('hidden');
+      document.getElementById('scan-live').classList.add('hidden');
+    }
+
+    function resetScanForm() {
+      document.getElementById('scan-form').classList.add('hidden');
+      document.getElementById('scan-pvp').value = '';
+    }
+
+    function saveScan() {
+      const ean = document.getElementById('scan-form').dataset.ean;
+      const pvp = document.getElementById('scan-pvp').value;
+      if (!pvp) { alert('Introduce el PVP'); return; }
+      items.unshift({ ean, pvp: parseFloat(pvp), fecha: new Date().toISOString() });
+      persist();
+      resetScanForm();
+    }
+
+    function saveManual() {
+      const nombre = document.getElementById('manual-nombre').value.trim();
+      const ml = document.getElementById('manual-ml').value;
+      const pvp = document.getElementById('manual-pvp').value;
+      if (!nombre) { alert('Introduce el nombre'); return; }
+      if (!ml) { alert('Selecciona los mililitros'); return; }
+      if (!pvp) { alert('Introduce el PVP'); return; }
+      items.unshift({ nombre, ml: parseInt(ml), pvp: parseFloat(pvp), fecha: new Date().toISOString() });
+      persist();
+      document.getElementById('manual-nombre').value = '';
+      document.getElementById('manual-ml').value = '';
+      document.getElementById('manual-pvp').value = '';
+    }
+
+    function deleteItem(index) {
+      items.splice(index, 1);
+      persist();
+    }
+
+    function persist() {
+      localStorage.setItem('tarifas-items', JSON.stringify(items));
+      renderItems();
+    }
+
+    function renderItems() {
+      const list = document.getElementById('items-list');
+      if (items.length === 0) {
+        list.innerHTML = '<div class="empty">Sin artículos guardados todavía</div>';
+        return;
+      }
+      list.innerHTML = items.map((it, i) => {
+        const label = it.ean ? ('EAN ' + it.ean) : it.nombre;
+        const sub = it.ml ? (it.ml + ' ml') : (it.ean ? 'Escaneado' : '');
+        return `<div class="item">
+          <div class="item-info">${label}${sub ? `<div class="item-sub">${sub}</div>` : ''}</div>
+          <div style="display:flex;align-items:center;">
+            <div class="item-price">${it.pvp.toFixed(2)} €</div>
+            <button class="del-btn" onclick="deleteItem(${i})">Borrar</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    renderItems();
+  </script>
+</body>
+</html>
