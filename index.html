@@ -102,6 +102,7 @@
 
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; }
   .icon-btn svg { width: 18px; height: 18px; }
+  .btn-icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 
   .card {
     background: var(--color-card);
@@ -240,6 +241,22 @@
   .ean-field-row input { flex: 1; }
   .ean-field-row button { flex: none; padding: 13px 16px; }
 
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    padding-top: calc(20px + var(--safe-top));
+    padding-bottom: calc(20px + var(--safe-bottom));
+  }
+  .modal-overlay .card { width: 100%; margin: 0; }
+  .catalog-item { cursor: pointer; }
+  .catalog-check { font-size: 18px; }
+
   @media (min-width: 600px) {
     body { display: flex; align-items: center; justify-content: center; }
     .app {
@@ -327,11 +344,37 @@
       </div>
     </div>
 
+    <!-- MODO CATALOGO -->
+    <div class="card hidden" id="mode-catalogo">
+      <div class="section-title">Catálogo importado</div>
+      <input type="file" id="catalog-file" accept=".csv,.xlsx,.xls" class="hidden" onchange="handleCatalogFile(event)">
+      <div id="catalog-empty">
+        <button class="primary" style="width:100%" onclick="document.getElementById('catalog-file').click()">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Importar desde ordenador
+        </button>
+        <div style="font-size:12px;color:var(--color-text-muted);text-align:center;margin-top:10px;">
+          Admite CSV o Excel con columnas: Nombre, EAN (opcional), Concentración, Mililitros
+        </div>
+      </div>
+      <div id="catalog-loaded" class="hidden">
+        <input type="text" id="catalog-search" placeholder="Buscar en el catálogo..." oninput="renderCatalog()">
+        <div id="catalog-list" style="margin-top:10px;"></div>
+        <div class="btn-row">
+          <button class="secondary" style="width:100%" onclick="document.getElementById('catalog-file').click()">Importar otro archivo</button>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="section-title">Artículos guardados</div>
       <div id="items-list"></div>
       <div class="btn-row">
-        <button class="secondary" style="width:100%" onclick="exportExcel()">⬇️ Descargar Excel</button>
+        <button class="secondary" style="width:100%" onclick="clearItems()">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>Vaciar
+        </button>
+        <button class="secondary" style="width:100%" onclick="exportExcel()">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Descargar Excel
+        </button>
       </div>
     </div>
   </main>
@@ -343,14 +386,32 @@
     <button class="tab-btn" id="tab-manual-btn" onclick="showMode('manual')">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span>Manual
     </button>
+    <button class="tab-btn" id="tab-catalogo-btn" onclick="showMode('catalogo')">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></span>Catálogo
+    </button>
   </div>
 
   <div class="scanner-overlay hidden" id="scanner-overlay">
     <div id="reader"></div>
-    <div class="scanner-hint">Encuadra el código de barras bien iluminado, a unos 10-15 cm, hasta que llene el recuadro</div>
+    <div id="reader-hidden-capture" style="display:none;"></div>
+    <div class="scanner-hint">Encuadra el código de barras bien iluminado y pulsa "Capturar"</div>
     <div id="camera-error"></div>
     <div class="btn-row">
       <button class="secondary" style="width:100%" onclick="stopScan()">Cancelar</button>
+      <button class="primary" style="width:100%" onclick="captureFrame()">Capturar</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="catalog-price-overlay">
+    <div class="card">
+      <div class="section-title" id="catalog-price-title">Producto</div>
+      <div class="item-sub" id="catalog-price-sub" style="margin-bottom:10px;"></div>
+      <label for="catalog-price-pvp">PVP del artículo (€)</label>
+      <input type="number" id="catalog-price-pvp" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+      <div class="btn-row">
+        <button class="secondary" style="width:100%" onclick="closeCatalogPriceForm()">Cancelar</button>
+        <button class="primary" style="width:100%" onclick="saveCatalogPrice()">Guardar</button>
+      </div>
     </div>
   </div>
 
@@ -362,13 +423,18 @@
   let html5QrCode = null;
   let scanTarget = 'scan';
   let items = JSON.parse(localStorage.getItem('tarifas-items') || '[]');
+  let catalog = JSON.parse(localStorage.getItem('tarifas-catalog') || '[]');
+  let activeCatalogIndex = null;
 
   function showMode(mode) {
     document.getElementById('mode-scan').classList.toggle('hidden', mode !== 'scan');
     document.getElementById('mode-manual').classList.toggle('hidden', mode !== 'manual');
+    document.getElementById('mode-catalogo').classList.toggle('hidden', mode !== 'catalogo');
     document.getElementById('tab-scan-btn').classList.toggle('active', mode === 'scan');
     document.getElementById('tab-manual-btn').classList.toggle('active', mode === 'manual');
+    document.getElementById('tab-catalogo-btn').classList.toggle('active', mode === 'catalogo');
     if (mode !== 'scan') stopScan();
+    if (mode === 'catalogo') refreshCatalogView();
   }
 
   function openScanner(target) {
@@ -404,6 +470,36 @@
     });
   }
 
+  function captureFrame() {
+    const videoEl = document.querySelector('#reader video');
+    if (!videoEl || !videoEl.videoWidth) { alert('La cámara todavía no está lista, espera un segundo'); return; }
+    document.getElementById('camera-error').textContent = 'Analizando...';
+    const canvas = document.createElement('canvas');
+    canvas.width = videoEl.videoWidth;
+    canvas.height = videoEl.videoHeight;
+    canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const file = new File([blob], 'captura.png', { type: 'image/png' });
+      const tempScanner = new Html5Qrcode("reader-hidden-capture", {
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.CODE_128
+        ],
+        verbose: false
+      });
+      tempScanner.scanFile(file, false)
+        .then((decodedText) => onScanSuccess(decodedText))
+        .catch(() => {
+          document.getElementById('camera-error').textContent =
+            'No se detectó ningún código en la captura. Acércate/aléjate, mejora la luz y vuelve a pulsar Capturar.';
+        });
+    }, 'image/png');
+  }
+
   function onScanSuccess(eanCode) {
     stopScan();
     if (scanTarget === 'manual') {
@@ -417,11 +513,14 @@
   }
 
   function stopScan() {
-    if (html5QrCode) {
-      html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
-      html5QrCode = null;
-    }
     document.getElementById('scanner-overlay').classList.add('hidden');
+    const scanner = html5QrCode;
+    html5QrCode = null;
+    if (scanner) {
+      try {
+        scanner.stop().then(() => scanner.clear()).catch(() => {});
+      } catch (e) { /* scanner was already stopped/starting, nothing more to do */ }
+    }
   }
 
   function resetScanForm() {
@@ -474,9 +573,118 @@
     persist();
   }
 
+  function clearItems() {
+    if (items.length === 0) { alert('No hay artículos guardados'); return; }
+    if (!confirm('¿Vaciar todos los artículos guardados? Esta acción no se puede deshacer.')) return;
+    items = [];
+    persist();
+  }
+
   function persist() {
     localStorage.setItem('tarifas-items', JSON.stringify(items));
     renderItems();
+    if (!document.getElementById('mode-catalogo').classList.contains('hidden')) renderCatalog();
+  }
+
+  function itemKey(it) {
+    return it.ean ? ('ean:' + it.ean) : ('n:' + (it.nombre || '').toLowerCase() + '|' + (it.tipo || '') + '|' + (it.ml || ''));
+  }
+
+  function catalogKey(c) {
+    return c.ean ? ('ean:' + c.ean) : ('n:' + (c.nombre || '').toLowerCase() + '|' + (c.tipo || '') + '|' + (c.ml || ''));
+  }
+
+  function normalizeCatalogRow(row) {
+    const lower = {};
+    Object.keys(row).forEach(k => { lower[k.trim().toLowerCase()] = String(row[k]).trim(); });
+    return {
+      nombre: lower['nombre'] || lower['producto'] || lower['artículo'] || lower['articulo'] || '',
+      ean: lower['ean'] || '',
+      tipo: (lower['concentración'] || lower['concentracion'] || lower['tipo'] || '').toUpperCase(),
+      ml: parseInt(lower['mililitros'] || lower['ml'] || '') || null
+    };
+  }
+
+  function handleCatalogFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      catalog = rows.map(normalizeCatalogRow).filter(c => c.nombre || c.ean);
+      localStorage.setItem('tarifas-catalog', JSON.stringify(catalog));
+      refreshCatalogView();
+    };
+    reader.readAsArrayBuffer(file);
+    event.target.value = '';
+  }
+
+  function refreshCatalogView() {
+    const hasCatalog = catalog.length > 0;
+    document.getElementById('catalog-empty').classList.toggle('hidden', hasCatalog);
+    document.getElementById('catalog-loaded').classList.toggle('hidden', !hasCatalog);
+    if (hasCatalog) renderCatalog();
+  }
+
+  function renderCatalog() {
+    const listEl = document.getElementById('catalog-list');
+    const query = (document.getElementById('catalog-search').value || '').toLowerCase();
+    const pricedKeys = new Set(items.map(itemKey));
+    listEl.innerHTML = catalog.map((c, idx) => ({ c, idx }))
+      .filter(({ c }) => !query || c.nombre.toLowerCase().includes(query) || (c.ean && c.ean.includes(query)))
+      .map(({ c, idx }) => {
+        const priced = pricedKeys.has(catalogKey(c));
+        const subParts = [];
+        if (c.tipo) subParts.push(c.tipo);
+        if (c.ml) subParts.push(c.ml + ' ml');
+        if (c.ean && c.nombre) subParts.push('EAN ' + c.ean);
+        return `<div class="item catalog-item" onclick="openCatalogPriceForm(${idx})">
+          <div class="item-info">
+            <div class="item-label">${c.nombre || ('EAN ' + c.ean)}</div>
+            ${subParts.length ? `<div class="item-sub">${subParts.join(' · ')}</div>` : ''}
+          </div>
+          <div class="item-right">
+            <span class="catalog-check" style="color:${priced ? 'var(--color-primary-press)' : 'var(--color-text-muted)'};">${priced ? '✓' : '›'}</span>
+          </div>
+        </div>`;
+      }).join('') || '<div class="empty">Sin resultados</div>';
+  }
+
+  function openCatalogPriceForm(idx) {
+    activeCatalogIndex = idx;
+    const c = catalog[idx];
+    document.getElementById('catalog-price-title').textContent = c.nombre || ('EAN ' + c.ean);
+    const subParts = [];
+    if (c.tipo) subParts.push(c.tipo);
+    if (c.ml) subParts.push(c.ml + ' ml');
+    if (c.ean && c.nombre) subParts.push('EAN ' + c.ean);
+    document.getElementById('catalog-price-sub').textContent = subParts.join(' · ');
+    document.getElementById('catalog-price-pvp').value = '';
+    document.getElementById('catalog-price-overlay').classList.remove('hidden');
+  }
+
+  function closeCatalogPriceForm() {
+    document.getElementById('catalog-price-overlay').classList.add('hidden');
+    activeCatalogIndex = null;
+  }
+
+  function saveCatalogPrice() {
+    const pvp = document.getElementById('catalog-price-pvp').value;
+    if (!pvp) { alert('Introduce el PVP'); return; }
+    const c = catalog[activeCatalogIndex];
+    items.unshift({
+      nombre: c.nombre || undefined,
+      ean: c.ean || undefined,
+      tipo: c.tipo || undefined,
+      ml: c.ml || undefined,
+      pvp: parseFloat(pvp),
+      fecha: new Date().toISOString()
+    });
+    persist();
+    closeCatalogPriceForm();
   }
 
   function exportExcel() {
